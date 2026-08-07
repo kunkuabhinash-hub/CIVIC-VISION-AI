@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CiviVision AI - Building Smarter Cities Together | SIH Prototype</title>
+  
+  <!-- Primary Meta Tags -->
+  <meta name="description" content="AI-Powered Civic Infrastructure Reporting Platform. Empowering citizens and municipal authorities to solve potholes, garbage, streetlights, and leaks.">
+  
+  <!-- Google Fonts: Poppins & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  
+  <!-- Custom Stylesheets -->
+  <link rel="stylesheet" href="css/main.css">
+  <link rel="stylesheet" href="css/components.css">
+</head>
+<body>
+
+  <!-- Global Page Transition Loader Overlay -->
+  <div id="page-transition-loader">
+    <div class="spinner-civic"></div>
+  </div>
+
+  <!-- ==========================================================================
+       SCREEN 1: PORTAL SELECTION (DEFAULT ON OPENING WEBSITE)
+       ========================================================================== -->
+  <div id="page-portal-select" class="page-view active">
+    <div class="max-content-wrapper py-5 min-vh-100 d-flex flex-column justify-content-center">
+      <div class="text-center mb-5">
+        <span class="badge-civic badge-in-progress mb-3"><i data-lucide="eye" style="width:14px;"></i> Smart India Hackathon Prototype</span>
+        <h1 class="display-4 fw-bold mb-2">Welcome to CiviVision AI</h1>
+        <p class="text-secondary fs-5 mb-4">Building Smarter Cities Together</p>
+        <span class="text-primary fw-bold text-uppercase" style="font-size:0.85rem; letter-spacing:0.08em;">Choose Login Portal</span>
+      </div>
+
+      <!-- Screen 1: ONLY Two Centered Portal Cards -->
+      <div id="portal-cards-selector" class="row justify-content-center g-4 portal-selection-wrapper">
+        <!-- Card 1: Citizen Portal -->
+        <div class="col-md-6 col-lg-5">
+          <div id="portal-card-citizen" class="portal-card h-100 d-flex flex-column justify-content-between" onclick="App.selectPortal('citizen')">
+            <div>
+              <div class="portal-card-icon" style="background:var(--primary-accent-light); color:var(--primary-accent);">
+                <i data-lucide="user" style="width:36px; height:36px;"></i>
+              </div>
+              <h3 class="portal-card-title">👤 Citizen Portal</h3>
+              <p class="portal-card-desc mb-4">Report and Track Civic Issues in your neighborhood in real-time.</p>
+            </div>
+            <button class="btn-civic-primary w-100 justify-content-center">
+              Continue &rarr;
+            </button>
+          </div>
+        </div>
+
+        <!-- Card 2: Municipal Control Center -->
+        <div class="col-md-6 col-lg-5">
+          <div id="portal-card-admin" class="portal-card h-100 d-flex flex-column justify-content-between" onclick="App.selectPortal('admin')">
+            <div>
+              <div class="portal-card-icon" style="background:var(--success-light); color:var(--success);">
+                <i data-lucide="building-2" style="width:36px; height:36px;"></i>
+              </div>
+              <h3 class="portal-card-title">🏛 Municipal Control Center</h3>
+              <p class="portal-card-desc mb-4">Manage Civic Complaints, assign field engineers, and track SLA resolution.</p>
+            </div>
+            <button class="btn-civic-secondary w-100 justify-content-center">
+              Continue &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Slide-In Auth Form Container (Revealed ONLY after selecting portal) -->
+      <div id="portal-auth-form-card" class="auth-form-slide" style="display:none; max-width:460px; margin:0 auto;">
+        <div class="glass-card p-4 p-md-5">
+          <button class="btn btn-sm btn-civic-secondary mb-4" onclick="App.resetPortalSelection()">
+            &larr; Back to Choose Portal
+          </button>
+
+          <div class="text-center mb-4">
+            <h3 id="portal-form-title" class="fw-bold mb-1">Portal Access</h3>
+            <p id="portal-form-subtitle" class="text-secondary small">Enter mobile number to receive 6-digit OTP</p>
+          </div>
+
+          <!-- Demo Auto-Fill Button -->
+          <button id="portal-demo-autofill-btn" class="btn btn-sm btn-civic-outline-accent w-100 mb-4">
+            <i data-lucide="zap"></i> Auto-Fill Demo Credentials
+          </button>
+
+          <!-- Step 1: Mobile Number Form -->
+          <div id="portal-phone-step">
+            <div class="mb-4">
+              <label class="form-label small fw-bold">Mobile Number</label>
+              <div class="input-group">
+                <span class="input-group-text bg-white border-end-0 fw-bold">+91</span>
+                <input type="tel" id="portal-mobile-input" class="form-control border-start-0" placeholder="9876543210" maxlength="10">
+              </div>
+            </div>
+            <button class="btn-civic-primary w-100 justify-content-center" onclick="App.sendOtp()">
+              Send OTP &rarr;
+            </button>
+          </div>
+
+          <!-- Step 2: OTP Verification Form -->
+          <div id="portal-otp-step" style="display:none;">
+            <div class="text-center mb-3">
+              <small class="text-muted">Enter 6-Digit OTP</small>
+              <div class="otp-container">
+                <input type="text" class="otp-box" maxlength="1">
+                <input type="text" class="otp-box" maxlength="1">
+                <input type="text" class="otp-box" maxlength="1">
+                <input type="text" class="otp-box" maxlength="1">
+                <input type="text" class="otp-box" maxlength="1">
+                <input type="text" class="otp-box" maxlength="1">
+              </div>
+              <small class="text-secondary">Demo OTP Code: <strong id="portal-demo-otp-hint" class="text-primary">123456</strong></small>
+            </div>
+            <button class="btn-civic-primary w-100 justify-content-center mb-3" onclick="App.verifyOtp()">
+              Verify OTP &amp; Continue &rarr;
+            </button>
+            <div class="text-center">
+              <small class="text-muted">Resend OTP in <span id="portal-timer-count" class="fw-bold">30s</span></small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==========================================================================
+       LAYOUT 1: CITIZEN PUBLIC SERVICE PORTAL APP SHELL
+       ========================================================================== -->
+  <div id="citizen-app-shell" style="display:none;">
+    <!-- Citizen Top Navigation Bar -->
+    <nav class="app-navbar">
+      <div class="max-content-wrapper d-flex align-items-center justify-content-between">
+        <a href="javascript:void(0)" class="brand-logo" onclick="App.navigateTo('dashboard-citizen')">
+          <i data-lucide="eye"></i>
+          <span>CiviVision <span class="gradient-text">Public Portal</span></span>
+        </a>
+
+        <!-- Citizen Specific Links ONLY -->
+        <div class="d-none d-md-flex align-items-center gap-3">
+          <a href="#dashboard-citizen" class="nav-link-custom" onclick="App.navigateTo('dashboard-citizen')">Dashboard</a>
+          <a href="#report-issue" class="nav-link-custom" onclick="App.navigateTo('report-issue')">Report Issue</a>
+          <a href="#my-reports" class="nav-link-custom" onclick="App.navigateTo('my-reports')">My Reports</a>
+          <a href="#live-map" class="nav-link-custom" onclick="App.navigateTo('live-map')">Live Map</a>
+          <a href="#settings-citizen" class="nav-link-custom" onclick="App.navigateTo('settings-citizen')">Settings</a>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+          <!-- Notification Dropdown -->
+          <div class="dropdown">
+            <button class="btn btn-sm btn-civic-secondary p-2 rounded-circle position-relative" data-bs-toggle="dropdown">
+              <i data-lucide="bell"></i>
+              <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle"></span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-3" style="width:300px;">
+              <h6 class="fw-bold mb-2">Notifications</h6>
+              <div class="small text-secondary mb-2 p-2 rounded bg-light">Dispatched crew for Pothole #CIV-2026-9041</div>
+              <div class="small text-secondary p-2 rounded bg-light">Streetlight #CIV-2026-7640 resolved</div>
+            </ul>
+          </div>
+
+          <button class="btn btn-sm btn-civic-secondary p-2 rounded-circle" onclick="App.toggleTheme()">
+            <i data-lucide="moon"></i>
+          </button>
+
+          <!-- Citizen User Menu -->
+          <div class="dropdown">
+            <button class="btn-civic-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
+              <i data-lucide="user"></i> <span id="citizen-user-name">Karan Malhotra</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0">
+              <li><a class="dropdown-item" href="#settings-citizen" onclick="App.navigateTo('settings-citizen')"><i data-lucide="settings"></i> Profile Settings</a></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="App.logout()"><i data-lucide="log-out"></i> Logout</a></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Citizen Pages Body -->
+    <main class="citizen-main-content">
+      <!-- Citizen Dashboard -->
+      <div id="page-dashboard-citizen" class="page-view">
+        <div class="max-content-wrapper py-4">
+          <div class="row align-items-center mb-4">
+            <div class="col-md-8 mb-3 mb-md-0">
+              <h2 class="fw-bold mb-1">Welcome back, Karan! 👋</h2>
+              <p class="text-secondary mb-0">Here is the live civic health overview of your neighborhood.</p>
+            </div>
+            <div class="col-md-4 text-md-end">
+              <button class="btn-civic-primary" onclick="App.navigateTo('report-issue')">
+                <i data-lucide="camera"></i> Report New Issue
+              </button>
+            </div>
+          </div>
+
+          <div class="row g-4 mb-4">
+            <div class="col-md-4">
+              <div class="weather-widget h-100 d-flex flex-column justify-content-between">
+                <div class="d-flex align-items-center justify-content-between">
+                  <div>
+                    <span class="small text-secondary">New Delhi &bull; Central Zone</span>
+                    <div class="weather-temp mt-1">28°C</div>
+                    <small class="text-secondary">Clear Sky &bull; Humidity 54%</small>
+                  </div>
+                  <i data-lucide="sun" style="width:44px; height:44px; color:var(--warning);"></i>
+                </div>
+                <div class="mt-3 pt-3 border-top d-flex align-items-center justify-content-between" style="border-color:var(--card-border) !important;">
+                  <span class="small text-secondary">Air Quality Index</span>
+                  <span class="aqi-pill">AQI 42 (Good)</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="glass-card p-4 text-center h-100">
+                <h6 class="text-secondary fw-bold text-uppercase small mb-3">City Infrastructure Health</h6>
+                <div class="health-meter-box">
+                  <svg>
+                    <circle class="health-meter-bg" cx="70" cy="70" r="60"/>
+                    <circle class="health-meter-progress" cx="70" cy="70" r="60"/>
+                  </svg>
+                  <div class="health-meter-value">
+                    <div class="health-meter-score">88</div>
+                    <div class="health-meter-label">Out of 100</div>
+                  </div>
+                </div>
+                <small class="text-success fw-bold mt-2 d-block"><i data-lucide="trending-up" style="width:14px;"></i> +4.2% Improvement this Month</small>
+              </div>
+            </div>
+
+            <div class="col-md-4">
+              <div class="glass-card p-4 h-100 d-flex flex-column justify-content-between">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <div>
+                    <h6 class="text-secondary fw-bold text-uppercase small mb-1">Your Citizen Impact</h6>
+                    <h3 class="fw-bold mb-0 gradient-text">6 Reports Logged</h3>
+                  </div>
+                  <div class="p-3 rounded-circle" style="background:var(--primary-accent-light); color:var(--primary-accent);">
+                    <i data-lucide="award"></i>
+                  </div>
+                </div>
+                <div class="d-flex align-items-center justify-content-between small text-secondary">
+                  <span>Resolved: <strong class="text-success">5 Issues</strong></span>
+                  <span>Civic Karma Points: <strong class="text-primary">340 pts</strong></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-lg-7">
+              <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="fw-bold mb-0">Recent Civic Reports</h5>
+                <a href="#my-reports" class="small fw-bold" onclick="App.navigateTo('my-reports')">View All &rarr;</a>
+              </div>
+              <div id="dashboard-recent-reports-list"></div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="glass-card p-3">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                  <h6 class="fw-bold mb-0"><i data-lucide="map-pin" style="width:16px;"></i> Nearby Active Issues</h6>
+                  <button class="btn btn-sm btn-civic-secondary" onclick="App.navigateTo('live-map')">Expand Map</button>
+                </div>
+                <div id="mini-dashboard-map"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Citizen Report Issue -->
+      <div id="page-report-issue" class="page-view">
+        <div class="max-content-wrapper py-4">
+          <div class="row justify-content-center">
+            <div class="col-lg-8">
+              <div class="glass-card p-4 p-md-5">
+                <h3 class="fw-bold mb-1">Report a Civic Problem</h3>
+                <p class="text-secondary small mb-4">Our AI will scan your photo to auto-detect defect type and assign the responsible department.</p>
+
+                <div class="dropzone-area mb-4" id="upload-dropzone" onclick="document.getElementById('file-upload-input').click()">
+                  <i data-lucide="upload-cloud" style="width:44px; height:44px; color:var(--primary-accent); margin-bottom:12px;"></i>
+                  <h5 class="fw-bold mb-1">Drag &amp; Drop Photo Here</h5>
+                  <p class="text-secondary small mb-3">Or click to select an image from your device</p>
+                  <input type="file" id="file-upload-input" accept="image/*" style="display:none;" onchange="AISimulation.handleFileUpload(this.files[0])">
+                </div>
+
+                <div class="mb-4">
+                  <label class="form-label small text-muted fw-bold mb-2">Or Click Sample Image for Live Presentation Demo:</label>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-sm btn-civic-secondary" onclick="AISimulation.handleSampleImage('https://images.unsplash.com/photo-1515162816999-a0c47dc192f7?auto=format&fit=crop&w=600&q=80', 'pothole')">📷 Sample Pothole</button>
+                    <button class="btn btn-sm btn-civic-secondary" onclick="AISimulation.handleSampleImage('https://images.unsplash.com/photo-1530587191325-3db32d826c18?auto=format&fit=crop&w=600&q=80', 'garbage')">📷 Sample Garbage</button>
+                    <button class="btn btn-sm btn-civic-secondary" onclick="AISimulation.handleSampleImage('https://images.unsplash.com/photo-1509114397022-ed747cca3f65?auto=format&fit=crop&w=600&q=80', 'streetlight')">📷 Sample Streetlight</button>
+                  </div>
+                </div>
+
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label class="form-label small fw-bold">Issue Title</label>
+                    <input type="text" id="report-title-input" class="form-control" placeholder="e.g. Dangerous Pothole near Exit Ramp">
+                  </div>
+                  <div class="col-md-6">
+                    <label class="form-label small fw-bold">Location</label>
+                    <input type="text" id="report-location-input" class="form-control" placeholder="e.g. Ring Road, Sector 14, Zone 2">
+                  </div>
+                  <div class="col-12">
+                    <label class="form-label small fw-bold">Description Details</label>
+                    <textarea id="report-desc-input" class="form-control" rows="3" placeholder="Describe the severity, depth, or hazards..."></textarea>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Detection Result -->
+      <div id="page-ai-detection" class="page-view">
+        <div class="max-content-wrapper py-4">
+          <div class="row justify-content-center">
+            <div class="col-lg-10">
+              <div class="glass-card p-4 p-md-5">
+                <div class="text-center mb-4">
+                  <span class="badge-civic badge-in-progress mb-2"><i data-lucide="cpu" style="width:14px;"></i> Computer Vision Engine</span>
+                  <h3 class="fw-bold mb-0">AI Defect Detection Result</h3>
+                </div>
+
+                <div class="row g-4 align-items-center">
+                  <div class="col-md-6">
+                    <div class="ai-scanner-box">
+                      <img id="ai-preview-image" src="" class="ai-scanner-img" alt="Uploaded File">
+                      <div id="ai-scan-animation-overlay" class="ai-scan-overlay">
+                        <div class="ai-laser-line"></div>
+                      </div>
+                      <div id="ai-bounding-box-el" class="ai-bounding-box" style="display:none;">
+                        <span class="ai-box-tag">AI DEFECT DETECTED</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="col-md-6" id="ai-results-details">
+                    <div class="p-4 rounded-4 mb-3" style="background:var(--bg-secondary); border:1px solid var(--card-border);">
+                      <small class="text-muted fw-bold text-uppercase">Detected Defect Type</small>
+                      <h4 class="fw-bold mt-1 text-primary" id="ai-detected-issue">Analyzing...</h4>
+
+                      <div class="mb-3 mt-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                          <small class="text-muted fw-bold">AI Confidence Accuracy</small>
+                          <strong class="text-success fw-bold" id="ai-confidence-score">97.4%</strong>
+                        </div>
+                        <div class="confidence-progress-bg">
+                          <div id="ai-confidence-bar-fill" class="confidence-progress-fill"></div>
+                        </div>
+                      </div>
+
+                      <div class="row g-3">
+                        <div class="col-6">
+                          <small class="text-muted d-block">Priority SLA</small>
+                          <span class="badge-civic badge-critical" id="ai-priority-badge">Critical Priority</span>
+                        </div>
+                        <div class="col-6">
+                          <small class="text-muted d-block">Hazard Rating</small>
+                          <strong class="small fw-bold" id="ai-severity-badge">Level 4 (High Hazard)</strong>
+                        </div>
+                        <div class="col-6">
+                          <small class="text-muted d-block">Est Repair Time</small>
+                          <strong class="small fw-bold text-dark" id="ai-est-time">24-36 Hours</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-white border mb-4">
+                      <small class="text-muted d-block mb-1"><i data-lucide="shield" style="width:14px;"></i> Recommended Municipal Department</small>
+                      <strong id="ai-recommended-dept" class="text-dark">Public Works Department (PWD)</strong>
+                    </div>
+
+                    <button class="btn-civic-primary w-100 justify-content-center" onclick="AISimulation.confirmAndSubmitReport()">
+                      Confirm &amp; Register Complaint &rarr;
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Citizen My Reports -->
+      <div id="page-my-reports" class="page-view">
+        <div class="max-content-wrapper py-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-3">
+            <div>
+              <h2 class="fw-bold mb-1">My Registered Complaints</h2>
+              <p class="text-secondary mb-0">Track all your submitted civic reports and live repair status.</p>
+            </div>
+            <button class="btn-civic-primary" onclick="App.navigateTo('report-issue')">
+              <i data-lucide="plus-circle"></i> File New Complaint
+            </button>
+          </div>
+
+          <div class="glass-card p-3 mb-4">
+            <div class="row g-3 align-items-center">
+              <div class="col-md-4">
+                <div class="input-group">
+                  <span class="input-group-text bg-white border-end-0"><i data-lucide="search" style="width:16px;"></i></span>
+                  <input type="text" id="reports-search-input" class="form-control border-start-0" placeholder="Search by title or location...">
+                </div>
+              </div>
+              <div class="col-md-8">
+                <div class="d-flex flex-wrap gap-2 justify-content-md-end">
+                  <button class="btn btn-sm btn-civic-primary filter-cat-btn active" data-cat="all">All Issues</button>
+                  <button class="btn btn-sm btn-civic-secondary filter-cat-btn" data-cat="pothole">Potholes</button>
+                  <button class="btn btn-sm btn-civic-secondary filter-cat-btn" data-cat="garbage">Garbage</button>
+                  <button class="btn btn-sm btn-civic-secondary filter-cat-btn" data-cat="streetlight">Streetlights</button>
+                  <button class="btn btn-sm btn-civic-secondary filter-cat-btn" data-cat="water_leakage">Water Leaks</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row" id="my-reports-grid"></div>
+        </div>
+      </div>
+
+      <!-- Citizen Tracking Timeline -->
+      <div id="page-tracking" class="page-view">
+        <div class="max-content-wrapper py-4">
+          <button class="btn btn-sm btn-civic-secondary mb-3" onclick="App.navigateTo('my-reports')">&larr; Back to My Reports</button>
+          <div class="row g-4">
+            <div class="col-lg-7">
+              <div class="glass-card p-4 p-md-5">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                  <span id="track-id-display" class="badge-civic badge-in-progress" style="font-size:0.9rem;">#CIV-2026-9041</span>
+                  <span id="track-priority-display" class="badge-civic badge-critical">Critical</span>
+                </div>
+
+                <h3 id="track-title-display" class="fw-bold mb-2">Dangerous Deep Pothole on Ring Road</h3>
+                <p id="track-location-display" class="text-secondary mb-4"><i data-lucide="map-pin" style="width:16px;"></i> Sector 14, Zone 2</p>
+
+                <h5 class="fw-bold mb-3 border-bottom pb-2" style="border-color:var(--card-border) !important;">Live Resolution Timeline</h5>
+                <div id="track-steps-timeline" class="tracking-timeline"></div>
+              </div>
+            </div>
+
+            <div class="col-lg-5">
+              <div class="glass-card p-4">
+                <h5 class="fw-bold mb-3">Report Details</h5>
+                <img id="track-img-display" src="" class="rounded-3 w-100 mb-3" style="height:200px; object-fit:cover;" alt="Report Image">
+                <div class="p-3 rounded-3" style="background:var(--bg-secondary);">
+                  <div class="mb-2">
+                    <small class="text-muted d-block">Assigned Department</small>
+                    <strong id="track-dept-display" class="small">Public Works Department</strong>
+                  </div>
+                  <div>
+                    <small class="text-muted d-block">Field Engineer In-Charge</small>
+                    <strong id="track-officer-display" class="small">Er. Rajesh Sharma</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Citizen Live Map -->
+      <div id="page-live-map" class="page-view">
+        <div class="max-content-wrapper py-4">
+          <div class="d-flex flex-wrap align-items-center justify-content-between mb-4 gap-3">
+            <div>
+              <h2 class="fw-bold mb-1">Metropolitan Civic Live Map</h2>
+              <p class="text-secondary mb-0">Interactive Leaflet mapping of real-time municipal issues and resolution pins.</p>
+            </div>
+            <div class="d-flex gap-2">
+              <button class="btn btn-sm btn-civic-secondary" onclick="CivicMap.filterMarkers('all')">All Pins</button>
+              <button class="btn btn-sm btn-civic-secondary" onclick="CivicMap.filterMarkers('pothole')">Potholes</button>
+              <button class="btn btn-sm btn-civic-secondary" onclick="CivicMap.filterMarkers('garbage')">Garbage</button>
+            </div>
+          </div>
+          <div class="glass-card p-2">
+            <div id="live-leaflet-map"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Citizen Profile & Settings -->
+      <div id="page-settings-citizen" class="page-view">
+        <div class="max-content-wrapper py-4">
+          <div class="row justify-content-center">
+            <div class="col-lg-8">
+              <div class="glass-card p-4 p-md-5">
+                <h3 class="fw-bold mb-3">Citizen Profile Settings</h3>
+                <div class="mb-4 pb-3 border-bottom" style="border-color:var(--card-border) !important;">
+                  <h5 class="fw-bold">Appearance Theme</h5>
+                  <p class="text-secondary small mb-3">Toggle interface aesthetic mode.</p>
+                  <button class="btn-civic-secondary" onclick="App.toggleTheme()">
+                    <i data-lucide="moon"></i> Toggle Dark / Light Theme
+                  </button>
+                </div>
+                <button class="btn btn-danger" onclick="App.logout()">Logout Citizen Portal</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Floating Action Button -->
+    <button class="fab-report-btn" onclick="App.navigateTo('report-issue')" title="Report Civic Issue Now">
+      <i data-lucide="plus"></i>
+    </button>
+
+    <!-- Public Service Footer -->
+    <footer class="app-footer">
+      <div class="max-content-wrapper text-center text-muted small">
+        &copy; 2026 CiviVision Citizen Public Service Portal. Smart India Hackathon Prototype.
+      </div>
+    </footer>
+  </div>
+
+
+  <!-- ==========================================================================
+       LAYOUT 2: MUNICIPAL CONTROL CENTER APP SHELL (ADMINISTRATOR)
+       ========================================================================== -->
+  <div id="admin-app-shell" style="display:none;">
+    <div class="max-content-wrapper py-4">
+      <div class="row">
+        <!-- Municipal Left Sidebar -->
+        <div class="col-md-3 col-lg-2 mb-4 mb-md-0">
+          <div class="admin-sidebar glass-card">
+            <div class="text-center mb-4 pb-3 border-bottom" style="border-color:var(--card-border) !important;">
+              <i data-lucide="shield-check" style="width:32px; height:32px; color:var(--success);"></i>
+              <h6 class="fw-bold mt-2 mb-0">Control Center</h6>
+              <small class="text-muted" style="font-size:0.7rem;">ADMINISTRATOR</small>
+            </div>
+
+            <div class="admin-nav-item active" onclick="App.navigateTo('dashboard-admin')">
+              <i data-lucide="layout-dashboard"></i> Command Center
+            </div>
+            <div class="admin-nav-item" onclick="App.navigateTo('complaint-mgmt')">
+              <i data-lucide="list-checks"></i> Complaints Mgmt
+            </div>
+            <div class="admin-nav-item" onclick="App.navigateTo('assign-officers')">
+              <i data-lucide="users"></i> Field Engineers
+            </div>
+            <div class="admin-nav-item" onclick="App.navigateTo('live-map-admin')">
+              <i data-lucide="map"></i> Live Map
+            </div>
+            <div class="admin-nav-item" onclick="App.navigateTo('analytics-admin')">
+              <i data-lucide="bar-chart-2"></i> SLA Analytics
+            </div>
+            <div class="admin-nav-item" onclick="App.navigateTo('users-admin')">
+              <i data-lucide="user-check"></i> Roster &amp; Users
+            </div>
+            <div class="admin-nav-item" onclick="App.navigateTo('settings-admin')">
+              <i data-lucide="settings"></i> System Settings
+            </div>
+            <div class="admin-nav-item text-danger mt-4" onclick="App.logout()">
+              <i data-lucide="log-out"></i> Logout
+            </div>
+          </div>
+        </div>
+
+        <!-- Main Admin Content Area -->
+        <div class="col-md-9 col-lg-10">
+          <!-- Top Bar for Admin -->
+          <div class="d-flex align-items-center justify-content-between mb-4 glass-card p-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge-civic badge-completed"><i data-lucide="shield"></i> Municipal Officer Session</span>
+              <strong id="admin-user-name">Municipal Comm. Sharma</strong>
+            </div>
+            <button class="btn btn-sm btn-civic-secondary" onclick="App.toggleTheme()"><i data-lucide="moon"></i></button>
+          </div>
+
+          <!-- Admin Dashboard View -->
+          <div id="page-dashboard-admin" class="page-view">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+              <div>
+                <h2 class="fw-bold mb-1">Municipal Command Center</h2>
+                <p class="text-secondary mb-0">Manage active civic cases, dispatch field engineers, and track SLA performance.</p>
+              </div>
+            </div>
+
+            <div class="row g-3 mb-4">
+              <div class="col-6 col-md-3">
+                <div class="glass-card p-3">
+                  <small class="text-muted d-block">Pending Action</small>
+                  <h3 class="fw-bold text-warning mb-0">18</h3>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="glass-card p-3">
+                  <small class="text-muted d-block">Critical Emergencies</small>
+                  <h3 class="fw-bold text-danger mb-0">4</h3>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="glass-card p-3">
+                  <small class="text-muted d-block">Active Dispatch Teams</small>
+                  <h3 class="fw-bold text-primary mb-0">12 Teams</h3>
+                </div>
+              </div>
+              <div class="col-6 col-md-3">
+                <div class="glass-card p-3">
+                  <small class="text-muted d-block">Avg Resolution SLA</small>
+                  <h3 class="fw-bold text-success mb-0">94.2%</h3>
+                </div>
+              </div>
+            </div>
+
+            <div class="glass-card p-4">
+              <h5 class="fw-bold mb-3">Active Municipal Complaints</h5>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
+                    <tr class="table-light">
+                      <th>Complaint ID</th>
+                      <th>Issue &amp; Location</th>
+                      <th>Status</th>
+                      <th>Priority</th>
+                      <th>Department</th>
+                      <th>Assigned Officer</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-complaints-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Complaints Management View -->
+          <div id="page-complaint-mgmt" class="page-view">
+            <div class="glass-card p-4">
+              <h4 class="fw-bold mb-3">Complaint Management &amp; Dispatch Console</h4>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
+                    <tr class="table-light">
+                      <th>Complaint ID</th>
+                      <th>Issue &amp; Location</th>
+                      <th>Status</th>
+                      <th>Priority</th>
+                      <th>Department</th>
+                      <th>Assigned Officer</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Assign Officers View -->
+          <div id="page-assign-officers" class="page-view">
+            <div class="glass-card p-4">
+              <h4 class="fw-bold mb-3">Field Engineers Roster</h4>
+              <div class="table-responsive">
+                <table class="table table-hover align-middle">
+                  <thead>
+                    <tr class="table-light">
+                      <th>Officer ID</th>
+                      <th>Engineer Name</th>
+                      <th>Department</th>
+                      <th>Assigned Zone</th>
+                      <th>Contact Phone</th>
+                      <th>Current Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-officers-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Live Map View -->
+          <div id="page-live-map-admin" class="page-view">
+            <div class="glass-card p-3">
+              <h4 class="fw-bold mb-3">Municipal Infrastructure Live Map</h4>
+              <div id="admin-leaflet-map" style="height:540px; border-radius:18px;"></div>
+            </div>
+          </div>
+
+          <!-- Admin SLA Analytics View -->
+          <div id="page-analytics-admin" class="page-view">
+            <div class="row g-4">
+              <div class="col-md-6 col-lg-4">
+                <div class="glass-card p-4 h-100">
+                  <h6 class="fw-bold mb-3">Overall Resolution Rate</h6>
+                  <div style="height:240px; position:relative;"><canvas id="chart-resolution-rate"></canvas></div>
+                </div>
+              </div>
+              <div class="col-md-6 col-lg-8">
+                <div class="glass-card p-4 h-100">
+                  <h6 class="fw-bold mb-3">Monthly Complaints vs Resolution Trend</h6>
+                  <div style="height:240px; position:relative;"><canvas id="chart-monthly-trend"></canvas></div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="glass-card p-4">
+                  <h6 class="fw-bold mb-3">Issue Distribution by Category</h6>
+                  <div style="height:240px; position:relative;"><canvas id="chart-category-breakdown"></canvas></div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="glass-card p-4">
+                  <h6 class="fw-bold mb-3">Top Affected Municipal Zones</h6>
+                  <div style="height:240px; position:relative;"><canvas id="chart-top-areas"></canvas></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Admin Users View -->
+          <div id="page-users-admin" class="page-view">
+            <div class="glass-card p-4">
+              <h4 class="fw-bold mb-3">Municipal User &amp; Staff Registry</h4>
+              <p class="text-secondary">Registered field engineers, division heads, and command center staff.</p>
+            </div>
+          </div>
+
+          <!-- Admin Settings View -->
+          <div id="page-settings-admin" class="page-view">
+            <div class="glass-card p-4">
+              <h4 class="fw-bold mb-3">Control Center System Configuration</h4>
+              <button class="btn btn-danger mt-3" onclick="App.logout()">Logout Municipal Session</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assign Officer Modal (Admin) -->
+  <div class="modal fade" id="assignOfficerModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content glass-card border-0 p-3">
+        <div class="modal-header border-0">
+          <h5 class="modal-title fw-bold">Dispatch Field Engineer</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body border-0">
+          <label class="form-label small fw-bold">Select Available Field Engineer</label>
+          <select id="modal-officer-select" class="form-select mb-3">
+            <option value="Er. Rajesh Sharma">Er. Rajesh Sharma (PWD North Zone)</option>
+            <option value="Smt. Priya Nair">Smt. Priya Nair (Solid Waste Mgmt)</option>
+            <option value="Er. Amitav Gupta">Er. Amitav Gupta (Electrical Board)</option>
+            <option value="Er. Vikram Deshmukh">Er. Vikram Deshmukh (Water Board)</option>
+          </select>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn-civic-primary" onclick="App.confirmAssignOfficer()">Dispatch Engineer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Bootstrap 5 JS Bundle -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+  <!-- Leaflet Map JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- App Custom Scripts -->
+  <script src="js/mock-data.js"></script>
+  <script src="js/toast.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/ai-simulation.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
